@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Demo Exchange (WebApp)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; background:#0b1220; color:#e6eef8; padding:16px; }
+    .card { background:#0f1724; padding:12px; border-radius:10px; margin-bottom:12px; box-shadow:0 4px 12px rgba(0,0,0,.5); }
+    h1 { font-size:18px; margin:0 0 8px 0 }
+    .price { font-size:22px; font-weight:700; }
+    .controls { display:flex; gap:8px; margin-top:8px; }
+    input, select { padding:8px; border-radius:6px; border:1px solid #243042; background:#08101a; color:#e6eef8; }
+    button { padding:10px 14px; border-radius:8px; border:none; background:#0ea5a5; color:#022; font-weight:700; cursor:pointer }
+    .log { font-size:13px; color:#cbd5e1; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <h1>🎛 Demo Exchange — Bybit-like (WebApp)</h1>
+
+  <div class="card">
+    <div class="price" id="pair">BTC / USD</div>
+    <div id="price" class="price">Loading...</div>
+    <div class="controls">
+      <select id="side"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+      <input id="qty" type="number" placeholder="Qty" value="0.001" step="0.001"/>
+      <input id="price_in" type="number" placeholder="Price" value="30000" step="0.01"/>
+      <button id="tradeBtn">Place Order</button>
+    </div>
+    <div class="log" id="log">— Логи операций —</div>
+  </div>
+
+  <div class="card">
+    <h3>Mini Chart (demo)</h3>
+    <canvas id="chart" width="600" height="200" style="background:#031222;border-radius:6px"></canvas>
+  </div>
+
+<script>
+  // Простая эмуляция цены
+  let price = 30000 + (Math.random()*1000-500);
+  const priceEl = document.getElementById("price");
+  const log = document.getElementById("log");
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+
+  function updatePrice(){
+    price += (Math.random()*200-100);
+    price = Math.max(100, price);
+    priceEl.innerText = price.toFixed(2) + " USD";
+    drawChart();
+  }
+  setInterval(updatePrice, 1200);
+  updatePrice();
+
+  document.getElementById("tradeBtn").addEventListener("click", ()=>{
+    const side = document.getElementById("side").value;
+    const qty = parseFloat(document.getElementById("qty").value);
+    const p = parseFloat(document.getElementById("price_in").value);
+    if(!qty || !p){ alert("Укажи qty и price"); return; }
+    const id = Math.floor(Math.random()*900000)+100000;
+    const text = `${new Date().toLocaleTimeString()} — Order ${id} ${side.toUpperCase()} ${qty} BTC @ ${p} USD`;
+    log.innerText = text + "\n" + log.innerText;
+    // можно вызвать Telegram WebApp API: Telegram.WebApp.sendData(...)
+    if(window.Telegram && Telegram.WebApp){
+      Telegram.WebApp.sendData(JSON.stringify({event:'order', id:id, side:side, qty:qty, price:p}));
+    }
+  });
+
+  // very simple chart
+  let points = Array.from({length:60}, ()=>30000 + Math.random()*1000-500);
+  function drawChart(){
+    points.shift();
+    points.push(price);
+    ctx.clearRect(0,0,canvas.width, canvas.height);
+    ctx.beginPath();
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    for(let i=0;i<points.length;i++){
+      const x = i * (canvas.width/points.length);
+      const y = canvas.height - ((points[i]-min)/(max-min || 1)) * canvas.height;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle="#0ea5a5"; ctx.lineWidth=2; ctx.stroke();
+  }
+  drawChart();
+</script>
+</body>
+</html>
